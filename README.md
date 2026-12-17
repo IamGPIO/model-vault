@@ -20,7 +20,7 @@ Paste in a model name or link, choose the files you want, and Model Vault downlo
 
 **Download**
 - Queue with pause, resume, cancel, retry and move up
-- Resumes after a pause, dropped connection or restart
+- Carries on after a pause, dropped connection or restart, keeping every finished file (part-downloaded files [start again](#known-limitations))
 - Up to 5 automatic attempts on temporary errors
 - Optional download hours, for example overnight only
 - Free-space reserve, so downloads don't quietly fill the disk
@@ -172,6 +172,7 @@ curl -X POST http://localhost:3010/api/jobs \
 
 ## Known limitations
 
+- After a pause or restart, finished files are kept but any file still in progress starts again from zero. Until the model finishes, the old part-files take up extra disk space and make the progress figure read too high.
 - Verify and update checks compare file sizes, not contents. They can miss corruption or changes that leave the size the same.
 - Update checks don't report new files added to the original.
 - Updates and repairs use the `main` branch, even if you first downloaded a different one.

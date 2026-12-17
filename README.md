@@ -179,7 +179,6 @@ curl -X POST http://localhost:3010/api/jobs \
 - Update checks don't report new files added to the original.
 - Updates and repairs use the `main` branch, even if you first downloaded a different one.
 - Each restart after a download-hours pause counts as an attempt. A download spread over several nights may stop at its next connection error; Retry resumes it.
-- FastAPI and Uvicorn aren't fully pinned, so a rebuild may bring in newer versions.
 - There are no automated tests.
 - The page loads its fonts from Google Fonts.
 

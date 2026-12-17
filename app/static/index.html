@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0C0C10; --surface:#16161E; --surface-2:#1C1C26; --border:#2A2A3A; --border-2:#353548;
+  --text:#E8E6E0; --muted:#9A98A6; --faint:#6B6979;
+  --accent:#F15800; --accent-soft:rgba(241,88,0,.14);
+  --ok:#3FB97F; --ok-soft:rgba(63,185,127,.14); --warn:#E5B23A; --warn-soft:rgba(229,178,58,.14);
+  --bad:#E5534B; --bad-soft:rgba(229,83,75,.14); --info:#22D3EE; --info-soft:rgba(34,211,238,.12);
+  --radius:10px; --mono:'DM Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:9px 11px;width:100%}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.86em}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:3px solid var(--accent)}
+.top-in{max-width:1180px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:24px}
+.brand{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.brand b{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.brand span{color:var(--muted);font-size:13px}
+.meter{flex:1;min-width:0}
+.meter-row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:5px;gap:10px}
+.meter-row b{color:var(--text);font-weight:600}
+.bar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.icon-btn{background:none;border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 12px;font-size:13px;white-space:nowrap}
+.icon-btn:hover{border-color:var(--accent)}
+
+main{max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:40px 0 14px;display:flex;align-items:center;gap:12px}
+h2:first-child{margin-top:0}
+h2 .count{color:var(--accent);letter-spacing:0}
+h2 .grow{flex:1;height:1px;background:var(--border)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+
+/* add panel */
+.add{padding:20px}
+.add-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:12px;flex-wrap:wrap}
+.add-head h1{font-size:24px;line-height:1.2;margin:0;font-weight:600;letter-spacing:-.015em}
+.add-head p{margin:4px 0 0;color:var(--muted);font-size:14px}
+textarea#paste{min-height:110px;resize:vertical;font-family:var(--mono);font-size:13.5px;line-height:1.6}
+.add-foot{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.examples{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.ex{background:var(--surface-2);border:1px solid var(--border);color:var(--muted);border-radius:99px;padding:4px 11px;font-size:12.5px;font-family:var(--mono)}
+.ex:hover{color:var(--text);border-color:var(--border-2)}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)} .btn:disabled{opacity:.5;cursor:default;filter:none}
+.btn.ghost{background:none;border:1px solid var(--border);color:var(--text);font-weight:500}
+.btn.ghost:hover{border-color:var(--text)}
+.btn.small{padding:6px 12px;font-size:13px}
+.btn.danger{background:var(--bad)}
+.link-btn{background:none;border:0;color:var(--muted);padding:0;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.link-btn:hover{color:var(--text)}
+
+/* preview cards */
+.previews{display:grid;gap:14px;margin-top:16px}
+.pv{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.pv.err{border-color:rgba(229,83,75,.5)}
+.pv-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.pv-title{font-size:17px;font-weight:600;word-break:break-all}
+.pv-title small{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:2px}
+.pv-size{text-align:right}
+.pv-size b{font-size:26px;font-weight:700;letter-spacing:-.02em;display:block;line-height:1.1}
+.pv-size span{color:var(--muted);font-size:12.5px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.tag{font-size:11.5px;padding:2px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted);border:1px solid var(--border);white-space:nowrap}
+.tag.fmt{color:var(--info);background:var(--info-soft);border-color:transparent}
+.tag.warn{color:var(--warn);background:var(--warn-soft);border-color:transparent}
+.tag.ok{color:var(--ok);background:var(--ok-soft);border-color:transparent}
+.tag.bad{color:var(--bad);background:var(--bad-soft);border-color:transparent}
+.tag.acc{color:var(--accent);background:var(--accent-soft);border-color:transparent}
+.sub{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:16px 0 8px}
+.quants{display:flex;flex-wrap:wrap;gap:6px}
+.q{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 10px;font-size:13px;text-align:left;line-height:1.25}
+.q small{display:block;color:var(--muted);font-size:11.5px}
+.q.on{border-color:var(--accent);background:var(--accent-soft)}
+.q.rec{position:relative}
+.q.rec::after{content:"popular";position:absolute;top:-8px;right:6px;font-size:9.5px;background:var(--accent);color:#fff;padding:0 5px;border-radius:4px;letter-spacing:.04em}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.filters label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:4px}
+.filters input{font-family:var(--mono);font-size:12.5px}
+.pv-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+.pv-foot .msg{font-size:13.5px;color:var(--muted);flex:1;min-width:200px}
+.msg.bad{color:var(--bad)} .msg.warn{color:var(--warn)} .msg.ok{color:var(--ok)}
+details.files{margin-top:12px}
+details.files summary{cursor:pointer;color:var(--muted);font-size:13px}
+.filelist{max-height:260px;overflow:auto;margin-top:8px;border:1px solid var(--border);border-radius:8px}
+.filelist div{display:flex;justify-content:space-between;gap:12px;padding:5px 10px;font-family:var(--mono);font-size:12px;border-bottom:1px solid var(--border)}
+.filelist div:last-child{border-bottom:0}
+.filelist div.off{color:var(--faint);text-decoration:line-through}
+.filelist div.have{color:var(--ok)}
+.filelist span:first-child{word-break:break-all}
+.filelist span:last-child{white-space:nowrap;color:var(--muted)}
+
+/* queue */
+.job{padding:14px 18px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:1fr auto;gap:6px 16px;align-items:center}
+.job:last-child{border-bottom:0}
+.job-name{font-weight:600;word-break:break-all}
+.job-name small{font-weight:400;color:var(--muted);margin-left:6px}
+.job-meta{font-size:13px;color:var(--muted);grid-column:1}
+.job-acts{display:flex;gap:6px;grid-row:1/3;grid-column:2;flex-wrap:wrap;justify-content:flex-end}
+.job .bar{grid-column:1/-1;height:6px;margin-top:4px}
+.job .bar i{background:var(--accent);transition:width .8s ease}
+.job.done .bar i{background:var(--ok)} .job.failed .bar i{background:var(--bad)} .job.paused .bar i,.job.cancelled .bar i{background:var(--faint)}
+.state{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:1px 7px;border-radius:4px;margin-right:6px}
+.state.downloading{background:var(--accent-soft);color:var(--accent)} .state.queued{background:var(--surface-2);color:var(--muted)}
+.state.done{background:var(--ok-soft);color:var(--ok)} .state.failed{background:var(--bad-soft);color:var(--bad)}
+.state.paused,.state.cancelled{background:var(--warn-soft);color:var(--warn)}
+.empty{padding:28px;text-align:center;color:var(--faint);font-size:14px}
+
+/* library */
+.lib-tools{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.lib-tools input{flex:1;min-width:200px}
+.lib-tools select{width:auto}
+.lib-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px}
+.stat b{display:block;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.stat span{font-size:12.5px;color:var(--muted)}
+.row{border-bottom:1px solid var(--border)}
+.row:last-child{border-bottom:0}
+.row-main{display:grid;grid-template-columns:minmax(0,1fr) 150px 110px 24px;gap:16px;align-items:center;padding:14px 18px;cursor:pointer}
+.row-main:hover{background:var(--surface-2)}
+.row-name{min-width:0}
+.row-name b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-name small{color:var(--muted);font-size:12.5px}
+.row-name .tags{margin-top:6px}
+.row-size{text-align:right;font-weight:600;font-size:16px}
+.row-size small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.row-date{color:var(--muted);font-size:13px;text-align:right}
+.chev{color:var(--faint);transition:transform .2s}
+.row.open .chev{transform:rotate(90deg)}
+.row-detail{display:none;padding:4px 18px 20px;background:var(--surface-2);border-top:1px solid var(--border)}
+.row.open .row-detail{display:block}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 16px;font-size:13.5px;margin:14px 0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;word-break:break-all}
+.copy{background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:1px 8px;font-size:11.5px;margin-left:8px}
+.copy:hover{color:var(--text)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.notes{min-height:60px;font-size:13.5px}
+.result{font-size:13.5px;margin-top:10px}
+.confirm-del{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;padding:12px;border:1px solid rgba(229,83,75,.4);border-radius:8px;background:var(--bad-soft)}
+.confirm-del input{width:auto;flex:1;min-width:180px}
+
+/* settings drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:none}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--surface);border-left:1px solid var(--border);z-index:41;padding:24px;overflow:auto;transform:translateX(100%);transition:transform .25s}
+body.settings .scrim{display:block} body.settings .drawer{transform:none}
+.drawer h3{margin:0 0 4px;font-size:20px}
+.field{margin:22px 0}
+.field > label{font-weight:600;display:block;margin-bottom:4px}
+.field p{margin:0 0 10px;color:var(--muted);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.check input{width:auto;margin-top:4px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--surface-2);border:1px solid var(--border-2);padding:10px 18px;border-radius:8px;z-index:60;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+@media (max-width:760px){
+  .top-in{flex-wrap:wrap;gap:12px;padding:12px 16px}
+  .meter{order:3;flex-basis:100%}
+  main{padding:20px 16px 60px}
+  .filters,.two{grid-template-columns:1fr}
+  .lib-sum{grid-template-columns:1fr 1fr}
+  .row-main{grid-template-columns:minmax(0,1fr) auto;padding:12px 14px}
+  .row-date,.chev{display:none}
+  .job{grid-template-columns:1fr}
+  .job-acts{grid-row:auto;grid-column:1;justify-content:flex-start}
+  .kv{grid-template-columns:1fr}
+  .kv dt{margin-top:6px}
+  .pv-size{text-align:left}
+}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="top-in">
+  <div class="brand"><b>Model Vault</b><span>LLM backups</span></div>
+  <div class="meter">
+    <div class="meter-row"><span id="m-left">Loading storage…</span><span id="m-right"></span></div>
+    <div class="bar" id="m-bar"></div>
+  </div>
+  <button class="icon-btn" id="open-settings">⚙ Settings</button>
+</div></header>
+
+<main>
+  <section class="panel add">
+    <div class="add-head">
+      <div>
+        <h1>Add models</h1>
+        <p>Paste anything — repo names, Hugging Face links, or <code>hf download</code> commands. One per line. Nothing downloads until you confirm.</p>
+      </div>
+      <a href="https://huggingface.co/models?sort=trending" target="_blank" rel="noopener" class="link-btn">Browse trending on Hugging Face ↗</a>
+    </div>
+    <textarea id="paste" spellcheck="false" placeholder="deepseek-ai/DeepSeek-V4.1-Flash-1017&#10;https://huggingface.co/unsloth/Qwen3-8B-GGUF&#10;hf download openai/gpt-oss-20b --include &quot;original/*&quot;"></textarea>
+    <div class="add-foot">
+      <div class="examples">
+        <button class="ex" data-ex="Qwen/Qwen3-8B">Qwen/Qwen3-8B</button>
+        <button class="ex" data-ex="unsloth/Qwen3-8B-GGUF">unsloth/Qwen3-8B-GGUF</button>
+        <button class="ex" data-ex="openai/gpt-oss-20b">openai/gpt-oss-20b</button>
+        <button class="ex" data-ex="deepseek-ai/DeepSeek-V4.1-Flash-1017">DeepSeek-V4.1-Flash-1017</button>
+      </div>
+      <button class="btn" id="lookup">Look up</button>
+    </div>
+    <div class="previews" id="previews"></div>
+  </section>
+
+  <h2>Downloads <span class="count" id="q-count"></span><span class="grow"></span><button class="link-btn" id="clear-done" style="display:none">Clear finished</button></h2>
+  <section class="panel" id="queue"><div class="empty">Nothing downloading. Look something up above to get started.</div></section>
+
+  <h2>Library <span class="count" id="l-count"></span><span class="grow"></span></h2>
+  <div class="lib-sum" id="lib-sum"></div>
+  <div class="lib-tools">
+    <input id="lib-q" placeholder="Search models, orgs, notes…">
+    <select id="lib-fmt"><option value="">All formats</option></select>
+    <select id="lib-sort">
+      <option value="size">Largest first</option>
+      <option value="name">Name A–Z</option>
+      <option value="date">Recently downloaded</option>
+    </select>
+  </div>
+  <section class="panel" id="library"><div class="empty">Loading library…</div></section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h3>Settings</h3><button class="icon-btn" id="close-settings">Close</button>
+  </div>
+  <div class="field">
+    <label>Hugging Face token</label>
+    <p>Needed for gated models (Llama, Gemma, some Mistral). Create a <b>Read</b> token at <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener">huggingface.co/settings/tokens</a>, and click “Agree and access” on each gated model's page.</p>
+    <div id="tok-state" class="msg" style="margin-bottom:8px"></div>
+    <input id="s-token" type="password" placeholder="hf_…" autocomplete="off">
+    <div class="acts"><button class="btn small" id="save-token">Save token</button><button class="link-btn" id="clear-token">Remove token</button></div>
+  </div>
+  <div class="field">
+    <label>Keep free</label>
+    <p>Downloads that would push free space below this are blocked unless you override.</p>
+    <div style="display:flex;gap:8px;align-items:center"><input id="s-reserve" type="number" min="0" step="100" style="width:140px"> <span style="color:var(--muted)">GB</span></div>
+  </div>
+  <div class="field">
+    <label>Download window</label>
+    <p>Only download between these hours (server time) — handy for keeping your connection free during the evening. Running downloads pause outside the window and resume automatically.</p>
+    <div class="two"><select id="s-ws"></select><select id="s-we"></select></div>
+  </div>
+  <div class="field">
+    <label>Parallel connections</label>
+    <p>Files fetched at once per download. 8 is a good default.</p>
+    <input id="s-workers" type="number" min="1" max="32" style="width:100px">
+  </div>
+  <div class="field">
+    <label class="check"><input type="checkbox" id="s-docs"> <span>When filtering files, always keep the README and licence</span></label>
+  </div>
+  <button class="btn" id="save-settings">Save settings</button>
+  <div class="field" style="margin-top:34px">
+    <label>Where the files live</label>
+    <p>On the server: <code id="host-path"></code><span id="share-line"><br>Over the network: <code id="share-path"></code></span></p>
+  </div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GB = 1e9;
+function fmtB(b){ if(b==null) return '—'; if(b>=1e12) return (b/1e12).toFixed(b>=1e13?1:2)+' TB'; if(b>=1e9) return (b/1e9).toFixed(b>=1e11?0:1)+' GB'; if(b>=1e6) return (b/1e6).toFixed(0)+' MB'; if(b>=1e3) return (b/1e3).toFixed(0)+' KB'; return b+' B'; }
+function fmtSpeed(b){ return b ? fmtB(b)+'/s' : ''; }
+function fmtEta(s){ if(!s) return ''; const h=Math.floor(s/3600), m=Math.floor(s%3600/60); return h>48? Math.round(h/24)+' days' : h? `${h}h ${m}m` : m? `${m}m` : '<1m'; }
+function fmtParams(p){ if(!p) return null; return p>=1e12? (p/1e12).toFixed(2).replace(/\.?0+$/,'')+'T params' : p>=1e9? (p/1e9).toFixed(1).replace(/\.0$/,'')+'B params' : (p/1e6).toFixed(0)+'M params'; }
+function fmtDate(s){ if(!s) return '—'; const d=new Date(s); return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+function toast(msg, ms=3200){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'), ms); }
+
+async function api(path, opts={}){
+  const r = await fetch(path, {headers:{'Content-Type':'application/json'}, ...opts, body: opts.body? JSON.stringify(opts.body): undefined});
+  let data = null; try{ data = await r.json(); }catch{}
+  if(!r.ok){ const e = new Error((data && data.detail) || r.statusText); e.status=r.status; throw e; }
+  return data;
+}
+
+// glob → regex, matching Python fnmatch as used by huggingface_hub
+function globRe(g){
+  if(g.endsWith('/')) g += '*';
+  let re='';
+  for(let i=0;i<g.length;i++){
+    const c=g[i];
+    if(c==='*') re+='.*';
+    else if(c==='?') re+='.';
+    else if(c==='['){ const j=g.indexOf(']', i+2); if(j<0){ re+='\\['; continue; } let body=g.slice(i+1,j); if(body[0]==='!') body='^'+body.slice(1); re+='['+body.replace(/\\/g,'\\\\')+']'; i=j; }
+    else re+=c.replace(/[.+^${}()|\\\/]/g,'\\$&');
+  }
+  return new RegExp('^'+re+'$');
+}
+const DOCS = ['README.md','LICENSE*','LICENCE*','USE_POLICY*','NOTICE*','*.md'];
+function splitPats(s){ return s.split(/[\n,]+/).map(x=>x.trim().replace(/^['"]|['"]$/g,'')).filter(Boolean); }
+
+/* ------------------------------------------------------------ status bar */
+let STATUS = null;
+function renderStatus(){
+  const s = STATUS; if(!s) return;
+  const {total, used, free} = s.disk;
+  const vault = LIB ? LIB.total_bytes : 0;
+  const other = Math.max(0, used - vault);
+  const pend = Math.min(s.pending_bytes, free);
+  const pct = b => (100*b/total).toFixed(2)+'%';
+  $('#m-bar').innerHTML = `<i style="width:${pct(other)};background:#4A4860" title="Everything else on this disk"></i><i style="width:${pct(vault)};background:var(--accent)" title="Model Vault"></i><i style="width:${pct(pend)};background:repeating-linear-gradient(45deg,var(--accent) 0 4px,transparent 4px 8px);opacity:.6" title="Queued downloads"></i>`;
+  $('#m-left').innerHTML = `<b>${fmtB(free)}</b> free of ${fmtB(total)}`;
+  $('#m-right').innerHTML = `<span style="color:var(--accent)">■</span> Models ${fmtB(vault)} &nbsp; <span style="color:#4A4860">■</span> Other ${fmtB(other)}${s.pending_bytes? ` &nbsp; queued ${fmtB(s.pending_bytes)}`:''}`;
+  $('#host-path').textContent = s.host_path;
+  $('#share-path').textContent = s.share_prefix;
+  $('#share-line').style.display = s.share_prefix ? '' : 'none';
+}
+
+/* ------------------------------------------------------------- previews */
+let PREVIEWS = [];
+$$('.ex').forEach(b => b.onclick = () => { const t=$('#paste'); t.value = (t.value.trim()? t.value.trim()+'\n':'') + b.dataset.ex; t.focus(); });
+$('#paste').addEventListener('keydown', e => { if(e.key==='Enter' && (e.ctrlKey||e.metaKey)) lookup(); });
+$('#lookup').onclick = lookup;
+
+async function lookup(){
+  const text = $('#paste').value.trim();
+  if(!text){ toast('Paste a model name or link first'); return; }
+  const b = $('#lookup'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Looking up…';
+  try{
+    const r = await api('/api/preview', {method:'POST', body:{text}});
+    PREVIEWS = r.results.map(p => {
+      if(!p.ok) return p;
+      const st = {include: (p.include||[]).join('\n'), exclude: (p.exclude||[]).join('\n'), selQuant: null};
+      // Big GGUF repo with no filter given → pre-select a sensible quant rather than every file
+      if(!p.include.length && p.quant_groups.length > 1){
+        const pick = p.quant_groups.find(g=>g.name==='Q4_K_M') || p.quant_groups.find(g=>/^Q4/.test(g.name)) || null;
+        if(pick){ st.selQuant = pick.name; st.include = pick.patterns.join('\n'); }
+      }
+      return {...p, st};
+    });
+    renderPreviews();
+  }catch(e){ $('#previews').innerHTML = `<div class="pv err"><div class="msg bad">${esc(e.message)}</div></div>`; }
+  finally{ b.disabled=false; b.textContent='Look up'; }
+}
+
+function matched(p){
+  const keepDocs = STATUS ? STATUS.keep_docs : true;
+  let inc = splitPats(p.st.include); const exc = splitPats(p.st.exclude);
+  if(inc.length && keepDocs) inc = inc.concat(DOCS.filter(d=>!inc.includes(d)));
+  const ir = inc.map(globRe), er = exc.map(globRe);
+  return p.files.filter(f => (!ir.length || ir.some(r=>r.test(f.p))) && !er.some(r=>r.test(f.p)));
+}
+
+function renderPreviews(){
+  $('#previews').innerHTML = PREVIEWS.map((p,i) => {
+    if(!p.ok) return `<div class="pv err"><div class="pv-title">${esc(p.repo_id||p.input)}</div><div class="msg bad" style="margin-top:6px">${esc(p.error)}</div></div>`;
+    const m = matched(p), tot = m.reduce((a,f)=>a+f.s,0), have = m.filter(f=>p.present[f.p]).reduce((a,f)=>a+f.s,0);
+    const need = tot - have;
+    const free = STATUS ? STATUS.disk.free - STATUS.pending_bytes : Infinity;
+    const reserve = STATUS ? STATUS.reserve_bytes : 0;
+    let msg = '', cls = '';
+    if(!m.length){ msg = 'Those filters match no files.'; cls='bad'; }
+    else if(need === 0){ msg = 'Already fully in the vault.'; cls='ok'; }
+    else if(need > free){ msg = `Won't fit — needs ${fmtB(need)}, ${fmtB(Math.max(0,free))} available.`; cls='bad'; }
+    else if(free - need < reserve){ msg = `Leaves ${fmtB(free-need)} free — below your ${fmtB(reserve)} reserve.`; cls='warn'; }
+    else msg = `${m.length} file${m.length==1?'':'s'} · leaves ${fmtB(free-need)} free.`;
+    if(have && need) msg = `${fmtB(have)} already in the vault, ${fmtB(need)} to fetch. ` + msg;
+    const gated = p.gated ? `<span class="tag ${STATUS&&STATUS.has_token?'warn':'bad'}">gated${STATUS&&STATUS.has_token?' — accept terms on HF':' — needs token'}</span>` : '';
+    const qg = p.quant_groups.length > 1 ? `
+      <div class="sub">Pick a quantisation (GGUF)</div>
+      <div class="quants">
+        <button class="q ${!p.st.selQuant && !p.st.include ?'on':''}" data-i="${i}" data-q="">Everything<small>${fmtB(p.total_bytes)}</small></button>
+        ${p.quant_groups.map(g=>`<button class="q ${p.st.selQuant===g.name?'on':''} ${g.name==='Q4_K_M'?'rec':''}" data-i="${i}" data-q="${esc(g.name)}">${esc(g.name)}<small>${fmtB(g.bytes)}${g.count>1?` · ${g.count} parts`:''}</small></button>`).join('')}
+      </div>` : '';
+    return `<div class="pv" data-i="${i}">
+      <div class="pv-head">
+        <div class="pv-title">${esc(p.repo_id)}${p.repo_type!=='model'?` <span class="tag">${esc(p.repo_type)}</span>`:''}
+          <small><a href="${esc(p.url)}" target="_blank" rel="noopener">Open on Hugging Face ↗</a>${p.last_modified?` · updated ${fmtDate(p.last_modified)}`:''}${p.downloads!=null?` · ${p.downloads.toLocaleString()} downloads/mo`:''}</small></div>
+        <div class="pv-size"><b>${fmtB(need)}</b><span>${tot!==p.total_bytes?`of ${fmtB(p.total_bytes)} total repo`:'to download'}</span></div>
+      </div>
+      <div class="tags">
+        ${p.formats.map(f=>`<span class="tag fmt">${esc(f)}</span>`).join('')}
+        ${fmtParams(p.params)?`<span class="tag">${fmtParams(p.params)}</span>`:''}
+        ${p.license?`<span class="tag">licence: ${esc(p.license)}</span>`:''}
+        ${p.pipeline_tag?`<span class="tag">${esc(p.pipeline_tag)}</span>`:''}
+        ${gated}
+      </div>
+      ${qg}
+      <div class="sub">File filters <span style="text-transform:none;letter-spacing:0;font-weight:400">— optional, one pattern per line, e.g. <code>*.safetensors</code> or <code>original/*</code></span></div>
+      <div class="filters">
+        <div><label>Only include</label><textarea rows="2" data-f="include" data-i="${i}" placeholder="(everything)">${esc(p.st.include)}</textarea></div>
+        <div><label>Exclude</label><textarea rows="2" data-f="exclude" data-i="${i}" placeholder="(nothing)">${esc(p.st.exclude)}</textarea></div>
+      </div>
+      <details class="files"><summary>Show files (${m.length} of ${p.files.length} selected)</summary>
+        <div class="filelist">${fileRows(p, m)}</div></details>
+      <div class="pv-foot">
+        <div class="msg ${cls}" id="pvmsg-${i}">${esc(msg)}</div>
+        <button class="btn ghost small" data-dismiss="${i}">Dismiss</button>
+        <button class="btn" data-queue="${i}" ${(!m.length||need===0||need>free)?'disabled':''}>Download ${fmtB(need)}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function fileRows(p, m){
+  const on = new Set(m.map(f=>f.p));
+  const rows = [...p.files].sort((a,b)=> (on.has(b.p)-on.has(a.p)) || a.p.localeCompare(b.p)).slice(0,1500);
+  return rows.map(f=>`<div class="${on.has(f.p)? (p.present[f.p]?'have':'') :'off'}"><span>${esc(f.p)}${p.present[f.p]?' ✓':''}</span><span>${fmtB(f.s)}</span></div>`).join('') + (p.files.length>1500?`<div><span>…and ${p.files.length-1500} more</span><span></span></div>`:'');
+}
+
+$('#previews').addEventListener('click', async e => {
+  const q = e.target.closest('.q');
+  if(q){ const p = PREVIEWS[q.dataset.i]; const g = p.quant_groups.find(g=>g.name===q.dataset.q);
+    p.st.selQuant = g? g.name : null; p.st.include = g? g.patterns.join('\n') : ''; renderPreviews(); return; }
+  const d = e.target.closest('[data-dismiss]');
+  if(d){ PREVIEWS.splice(+d.dataset.dismiss,1); renderPreviews(); return; }
+  const b = e.target.closest('[data-queue]');
+  if(b) queue(+b.dataset.queue, false, b);
+});
+let filterT;
+$('#previews').addEventListener('input', e => {
+  const t = e.target.closest('textarea[data-f]'); if(!t) return;
+  const p = PREVIEWS[t.dataset.i]; p.st[t.dataset.f] = t.value; p.st.selQuant = null;
+  clearTimeout(filterT);
+  filterT = setTimeout(() => { const pos=t.selectionStart, f=t.dataset.f, i=t.dataset.i; renderPreviews(); const nt=$(`textarea[data-f="${f}"][data-i="${i}"]`); if(nt){ nt.focus(); nt.setSelectionRange(pos,pos);} }, 450);
+});
+
+async function queue(i, override, btn){
+  const p = PREVIEWS[i];
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Adding…';
+  try{
+    await api('/api/jobs', {method:'POST', body:{repo_id:p.repo_id, repo_type:p.repo_type, revision:p.revision,
+      include: splitPats(p.st.include), exclude: splitPats(p.st.exclude), ignore_reserve: override}});
+    toast(`Queued ${p.repo_id}`);
+    PREVIEWS.splice(i,1); renderPreviews();
+    if(!PREVIEWS.length) $('#paste').value='';
+    poll();
+  }catch(e){
+    const msgEl = $('#pvmsg-'+i);
+    if(e.message.startsWith('RESERVE|')){
+      msgEl.className='msg warn'; msgEl.textContent = e.message.slice(8);
+      btn.disabled=false; btn.textContent='Download anyway'; btn.classList.add('danger');
+      btn.onclick = ev => { ev.stopPropagation(); queue(i, true, btn); };
+    } else { msgEl.className='msg bad'; msgEl.textContent=e.message; btn.disabled=false; btn.textContent='Try again'; }
+  }
+}
+
+/* ---------------------------------------------------------------- queue */
+let JOBS = [], lastDone = new Set();
+function renderJobs(){
+  const active = JOBS.filter(j=>['downloading','queued','paused'].includes(j.state)).length;
+  $('#q-count').textContent = active? active : '';
+  $('#clear-done').style.display = JOBS.some(j=>j.state==='done')? '' : 'none';
+  if(!JOBS.length){ $('#queue').innerHTML = '<div class="empty">Nothing downloading. Look something up above to get started.</div>'; return; }
+  $('#queue').innerHTML = JOBS.map((j,idx) => {
+    const pct = j.total_bytes? Math.min(100, 100*j.done_bytes/j.total_bytes) : 0;
+    const label = {downloading:'Downloading', queued:'Queued', paused:'Paused', done:'Done', failed:'Failed', cancelled:'Cancelled'}[j.state];
+    let meta = `${fmtB(j.done_bytes)} of ${fmtB(j.total_bytes)} · ${j.file_count} files`;
+    if(j.state==='downloading') meta += j.speed? ` · ${fmtSpeed(j.speed)} · ${fmtEta(j.eta)} left` : ' · starting…';
+    if(j.state==='done') meta = `${fmtB(j.total_bytes)} · ${j.file_count} files · finished ${fmtDate(j.finished)}`;
+    const filt = j.include && j.include.length ? `<small>${esc(j.include.filter(x=>!DOCS.includes(x)).slice(0,2).join(', '))}${j.include.filter(x=>!DOCS.includes(x)).length>2?'…':''}</small>` : '';
+    const acts = [];
+    if(j.state==='downloading'||j.state==='queued') acts.push(`<button class="btn ghost small" data-act="pause" data-id="${j.id}">Pause</button>`);
+    if(j.state==='queued' && idx>0) acts.push(`<button class="btn ghost small" data-act="up" data-id="${j.id}" title="Move up">↑</button>`);
+    if(j.state==='paused') acts.push(`<button class="btn small" data-act="resume" data-id="${j.id}">Resume</button>`);
+    if(j.state==='failed'||j.state==='cancelled') acts.push(`<button class="btn small" data-act="retry" data-id="${j.id}">Retry</button>`);
+    if(['downloading','queued','paused'].includes(j.state)) acts.push(`<button class="btn ghost small" data-act="cancel" data-id="${j.id}">Cancel</button>`);
+    if(['done','failed','cancelled'].includes(j.state)) acts.push(`<button class="btn ghost small" data-act="remove" data-id="${j.id}" title="Remove from this list (files stay)">✕</button>`);
+    const note = j.error? `<div class="job-meta" style="color:var(--bad)">${esc(j.error)}</div>` : j.note? `<div class="job-meta" style="color:var(--warn)">${esc(j.note)}</div>` : '';
+    return `<div class="job ${j.state}">
+      <div class="job-name"><span class="state ${j.state}">${label}</span>${esc(j.repo_id)}${filt}</div>
+      <div class="job-acts">${acts.join('')}</div>
+      <div class="job-meta">${meta}</div>${note}
+      <div class="bar"><i style="width:${pct.toFixed(2)}%"></i></div>
+    </div>`;
+  }).join('');
+}
+$('#queue').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  b.disabled = true;
+  try{ await api(`/api/jobs/${b.dataset.id}/${b.dataset.act}`, {method:'POST'}); poll(); }
+  catch(err){ toast(err.message); b.disabled=false; }
+});
+$('#clear-done').onclick = async () => { await api('/api/jobs/clear-finished',{method:'POST'}); poll(); };
+
+/* -------------------------------------------------------------- library */
+let LIB = null, openRows = new Set();
+async function loadLibrary(){
+  try{ LIB = await api('/api/library'); renderLibrary(); renderStatus(); }
+  catch(e){ $('#library').innerHTML = `<div class="empty">Couldn't load library: ${esc(e.message)}</div>`; }
+}
+function renderLibrary(){
+  if(!LIB) return;
+  const items = LIB.items;
+  $('#l-count').textContent = items.length || '';
+  const fmts = [...new Set(items.flatMap(x=>x.formats))].sort();
+  const sel = $('#lib-fmt'), cur = sel.value;
+  sel.innerHTML = '<option value="">All formats</option>' + fmts.map(f=>`<option ${f===cur?'selected':''}>${esc(f)}</option>`).join('');
+  const biggest = items[0];
+  $('#lib-sum').innerHTML = `
+    <div class="stat"><b>${items.length}</b><span>models stored</span></div>
+    <div class="stat"><b>${fmtB(LIB.total_bytes)}</b><span>total size</span></div>
+    <div class="stat"><b>${items.filter(x=>x.formats.includes('GGUF')).length}</b><span>ready to run (GGUF)</span></div>
+    <div class="stat"><b>${biggest? fmtB(biggest.bytes):'—'}</b><span>${biggest? 'largest: '+esc(biggest.name):'largest model'}</span></div>`;
+  const q = $('#lib-q').value.trim().toLowerCase(), fm = sel.value, sort = $('#lib-sort').value;
+  let list = items.filter(x => (!fm || x.formats.includes(fm)) && (!q || [x.path,x.repo_id,x.notes,x.license,x.pipeline_tag,...x.quants].join(' ').toLowerCase().includes(q)));
+  if(sort==='name') list.sort((a,b)=>a.path.localeCompare(b.path));
+  if(sort==='date') list.sort((a,b)=>(b.last_downloaded||'').localeCompare(a.last_downloaded||''));
+  if(!items.length){ $('#library').innerHTML = '<div class="empty">The vault is empty. Models you download will appear here — and anything you copy into the storage folder too.</div>'; return; }
+  if(!list.length){ $('#library').innerHTML = '<div class="empty">No models match.</div>'; return; }
+  $('#library').innerHTML = list.map(x => {
+    const statusTag = {complete:'', partial:'<span class="tag warn">partial</span>', incomplete:'<span class="tag bad">files missing</span>', downloading:'<span class="tag acc">downloading</span>', queued:'<span class="tag">queued</span>', paused:'<span class="tag warn">paused</span>'}[x.status] || '';
+    return `<div class="row ${openRows.has(x.path)?'open':''}" data-path="${esc(x.path)}">
+      <div class="row-main">
+        <div class="row-name"><b>${esc(x.name)}</b><small>${esc(x.org || '')}${x.managed?'':' · added manually'}</small>
+          <div class="tags">${x.formats.map(f=>`<span class="tag fmt">${esc(f)}</span>`).join('')}${x.quants.filter(q=>q!=='other').slice(0,4).map(q=>`<span class="tag">${esc(q)}</span>`).join('')}${fmtParams(x.params)?`<span class="tag">${fmtParams(x.params)}</span>`:''}${statusTag}</div></div>
+        <div class="row-size">${fmtB(x.bytes)}<small>${x.file_count} files</small></div>
+        <div class="row-date">${fmtDate(x.last_downloaded)}</div>
+        <div class="chev">›</div>
+      </div>
+      <div class="row-detail">${openRows.has(x.path)? detail(x) : ''}</div>
+    </div>`;
+  }).join('');
+}
+function detail(x){
+  return `<dl class="kv">
+      ${x.repo_id?`<dt>Source</dt><dd><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.repo_id)} ↗</a></dd>`:''}
+      ${x.share_path?`<dt>Network path</dt><dd><code>${esc(x.share_path)}</code><button class="copy" data-copy="${esc(x.share_path)}">copy</button></dd>`:''}
+      <dt>Server path</dt><dd><code>${esc(x.host_path)}</code><button class="copy" data-copy="${esc(x.host_path)}">copy</button></dd>
+      ${x.license?`<dt>Licence</dt><dd>${esc(x.license)}${x.gated?' (gated)':''}</dd>`:''}
+      ${x.pipeline_tag?`<dt>Task</dt><dd>${esc(x.pipeline_tag)}</dd>`:''}
+      ${x.sha?`<dt>Revision</dt><dd><code>${esc(x.sha.slice(0,12))}</code></dd>`:''}
+      ${x.downloads.length?`<dt>History</dt><dd>${x.downloads.map(d=>`${fmtDate(d.at)} — ${fmtB(d.bytes)}${d.include&&d.include.length?` (${esc(d.include.filter(p=>!DOCS.includes(p)).join(', '))})`:''}`).join('<br>')}</dd>`:''}
+    </dl>
+    <textarea class="notes" data-notes="${esc(x.path)}" placeholder="Notes — what's this for, how did it perform…">${esc(x.notes)}</textarea>
+    <div class="acts">
+      <button class="btn ghost small" data-lib="files">Show files</button>
+      ${x.managed?`<button class="btn ghost small" data-lib="verify">Verify files</button>
+      <button class="btn ghost small" data-lib="check">Check for updates</button>
+      <button class="btn ghost small" data-lib="redownload">Re-download / repair</button>`:''}
+      <span style="flex:1"></span>
+      <button class="btn ghost small" data-lib="delete" style="color:var(--bad);border-color:rgba(229,83,75,.4)">Delete…</button>
+    </div>
+    <div class="result" data-result></div>`;
+}
+['input','change'].forEach(ev => { $('#lib-q').addEventListener(ev, renderLibrary); $('#lib-fmt').addEventListener(ev, renderLibrary); $('#lib-sort').addEventListener(ev, renderLibrary); });
+
+$('#library').addEventListener('click', async e => {
+  const row = e.target.closest('.row'); if(!row) return;
+  const path = row.dataset.path, x = LIB.items.find(i=>i.path===path);
+  if(e.target.closest('.row-main')){
+    if(openRows.has(path)) openRows.delete(path); else openRows.add(path);
+    row.classList.toggle('open'); $('.row-detail',row).innerHTML = openRows.has(path)? detail(x) : ''; return;
+  }
+  const c = e.target.closest('[data-copy]');
+  if(c){ try{ await navigator.clipboard.writeText(c.dataset.copy); toast('Path copied'); }catch{ toast(c.dataset.copy, 6000); } return; }
+  const b = e.target.closest('[data-lib]'); if(!b) return;
+  const out = $('[data-result]', row), act = b.dataset.lib;
+  if(act==='files'){
+    out.innerHTML = '<span class="spin"></span>';
+    const r = await api('/api/library/files?path='+encodeURIComponent(path));
+    out.innerHTML = `<div class="filelist">${r.files.map(f=>`<div><span>${esc(f.p)}</span><span>${fmtB(f.s)}</span></div>`).join('') || '<div><span>No files</span><span></span></div>'}</div>`;
+  }
+  if(act==='verify'){
+    out.innerHTML = '<span class="spin"></span>Checking…';
+    const r = await api('/api/library/verify',{method:'POST',body:{path}});
+    out.innerHTML = `<span class="msg ${r.ok?'ok':'bad'}">${esc(r.message)}</span>` + ((r.missing||[]).concat(r.wrong_size||[]).length? `<div class="filelist">${(r.missing||[]).map(p=>`<div><span>${esc(p)}</span><span>missing</span></div>`).join('')}${(r.wrong_size||[]).map(p=>`<div><span>${esc(p)}</span><span>wrong size</span></div>`).join('')}</div>`:'');
+  }
+  if(act==='check'){
+    out.innerHTML = '<span class="spin"></span>Asking Hugging Face…';
+    try{ const r = await api('/api/library/check',{method:'POST',body:{path}});
+      out.innerHTML = r.up_to_date ? `<span class="msg ok">Up to date${r.sha_same?'':' — the repo changed, but not the files you have'}.</span>`
+        : `<span class="msg warn">Newer version on Hugging Face (updated ${fmtDate(r.upstream_last_modified)}): ${r.changed.length} file(s) changed${r.removed_upstream.length?`, ${r.removed_upstream.length} removed upstream`:''}. Use “Re-download / repair” to update.</span>`;
+    }catch(err){ out.innerHTML = `<span class="msg bad">${esc(err.message)}</span>`; }
+  }
+  if(act==='redownload'){
+    try{ await api('/api/library/redownload',{method:'POST',body:{path}}); out.innerHTML = '<span class="msg ok">Queued — only missing or changed files will be fetched.</span>'; poll(); }
+    catch(err){ out.innerHTML = `<span class="msg bad">${esc(err.message.replace(/^RESERVE\|/,''))}</span>`; }
+  }
+  if(act==='delete'){
+    out.innerHTML = `<div class="confirm-del"><span>This permanently deletes <b>${fmtB(x.bytes)}</b> from disk. Type <code>${esc(x.name)}</code> to confirm:</span>
+      <input data-confirm placeholder="${esc(x.name)}"><button class="btn danger small" data-lib="really-delete">Delete forever</button></div>`;
+    $('[data-confirm]', out).focus();
+  }
+  if(act==='really-delete'){
+    const confirm = $('[data-confirm]', out).value;
+    try{ const r = await api('/api/library/delete',{method:'POST',body:{path, confirm}}); toast(`Deleted — freed ${fmtB(r.freed)}`); openRows.delete(path); loadLibrary(); poll(); }
+    catch(err){ toast(err.message); }
+  }
+});
+$('#library').addEventListener('focusout', async e => {
+  const t = e.target.closest('[data-notes]'); if(!t) return;
+  const x = LIB.items.find(i=>i.path===t.dataset.notes); if(x.notes === t.value) return;
+  try{ await api('/api/library/notes',{method:'POST',body:{path:t.dataset.notes, notes:t.value}}); x.notes = t.value; toast('Notes saved'); }
+  catch(err){ toast(err.message); }
+});
+
+/* ------------------------------------------------------------- settings */
+const hours = ['<option value="">Any time</option>'].concat([...Array(24)].map((_,h)=>`<option value="${h}">${String(h).padStart(2,'0')}:00</option>`)).join('');
+$('#s-ws').innerHTML = hours.replace('Any time','From: any time'); $('#s-we').innerHTML = hours.replace('Any time','Until: any time');
+function openSettings(){
+  const s = STATUS; document.body.classList.add('settings');
+  $('#s-reserve').value = s.reserve_gb; $('#s-workers').value = s.max_workers; $('#s-docs').checked = s.keep_docs;
+  $('#s-ws').value = s.window_start ?? ''; $('#s-we').value = s.window_end ?? '';
+  $('#tok-state').className = 'msg ' + (s.has_token?'ok':'');
+  $('#tok-state').textContent = s.has_token? `✓ Signed in as ${s.token_user}` : 'No token saved — public models only.';
+}
+$('#open-settings').onclick = openSettings;
+$('#close-settings').onclick = $('#scrim').onclick = () => document.body.classList.remove('settings');
+$('#save-token').onclick = async () => {
+  const token = $('#s-token').value.trim(); if(!token){ toast('Paste a token first'); return; }
+  try{ const r = await api('/api/settings',{method:'POST',body:{token}}); $('#s-token').value=''; toast(`Token saved — signed in as ${r.token_user}`); await poll(); openSettings(); }
+  catch(e){ $('#tok-state').className='msg bad'; $('#tok-state').textContent=e.message; }
+};
+$('#clear-token').onclick = async () => { await api('/api/settings',{method:'POST',body:{token:''}}); toast('Token removed'); await poll(); openSettings(); };
+$('#save-settings').onclick = async () => {
+  try{ await api('/api/settings',{method:'POST',body:{reserve_gb:+$('#s-reserve').value||0, max_workers:+$('#s-workers').value||8,
+    keep_docs:$('#s-docs').checked, window_start:$('#s-ws').value, window_end:$('#s-we').value}});
+    toast('Settings saved'); document.body.classList.remove('settings'); poll(); }
+  catch(e){ toast(e.message); }
+};
+
+/* ---------------------------------------------------------------- poll */
+async function poll(){
+  try{
+    const [s, j] = await Promise.all([api('/api/status'), api('/api/jobs')]);
+    STATUS = s; JOBS = j; renderStatus(); renderJobs();
+    const done = new Set(j.filter(x=>x.state==='done').map(x=>x.id));
+    if([...done].some(id=>!lastDone.has(id))) loadLibrary();
+    lastDone = done;
+  }catch(e){ $('#m-left').textContent = 'Can’t reach the server — retrying…'; }
+}
+poll(); loadLibrary();
+setInterval(poll, 2000);
+setInterval(() => { if(!document.hidden && !document.activeElement.closest('#library')) loadLibrary(); }, 30000);
+</script>
+</body>
+</html>

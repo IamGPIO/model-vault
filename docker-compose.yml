@@ -1,0 +1,27 @@
+# Model Vault: Hugging Face downloader + catalogue for your own storage.
+# Copy .env.example to .env and edit it, then: docker compose up -d --build
+#
+# There is NO LOGIN. Keep this on a trusted network. Never expose it to the internet.
+services:
+  model-vault:
+    build: .
+    image: model-vault:local
+    container_name: model-vault
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"  # must be able to write to the storage folder
+    ports:
+      - "${VAULT_PORT:-3010}:8000"
+    environment:
+      - VAULT_DATA=/data
+      - VAULT_HOST_PATH=${VAULT_STORAGE:?Set VAULT_STORAGE in .env}
+      - VAULT_SHARE_PREFIX=${VAULT_SHARE_PREFIX:-}
+      - HF_HOME=/data/.vault/hf-home     # keep HF/xet caches on the big disk
+      - HOME=/data/.vault/home
+    volumes:
+      - ${VAULT_STORAGE:?Set VAULT_STORAGE in .env}:/data
+      - ./app:/app:ro                    # edit code on the host, then: docker compose restart
+      - /etc/localtime:/etc/localtime:ro # download window uses the host's local time
+    mem_limit: 1536m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

@@ -20,7 +20,8 @@ Paste in a model name or link, choose the files you want, and Model Vault downlo
 
 **Download**
 - Queue with pause, resume, cancel, retry and move up
-- Carries on after a pause, dropped connection or restart, keeping every finished file (part-downloaded files [start again](#known-limitations))
+- Carries on from where it stopped after a pause, dropped connection or restart, even partway through a large file
+- Checks the SHA-256 of any file it continues before accepting it
 - Up to 5 automatic attempts on temporary errors
 - Optional download hours, for example overnight only
 - Free-space reserve, so downloads don't quietly fill the disk
@@ -124,6 +125,7 @@ Browser ──► web app (main.py) ──► download process (fetch.py) ──
 |---|---|
 | `app/main.py` | Web server, download queue, catalogue and API |
 | `app/fetch.py` | Downloads one model, then exits |
+| `app/resumable.py` | Lets interrupted files continue instead of starting again |
 | `app/static/index.html` | The whole web page, with no build step |
 
 - Built with Python, FastAPI and the official `huggingface_hub` library.
@@ -172,12 +174,12 @@ curl -X POST http://localhost:3010/api/jobs \
 
 ## Known limitations
 
-- After a pause or restart, finished files are kept but any file still in progress starts again from zero. Until the model finishes, the old part-files take up extra disk space and make the progress figure read too high.
+- Continuing part-files relies on an internal function in `huggingface_hub`, so that version is pinned. With an incompatible version, downloads still work but interrupted files start again.
 - Verify and update checks compare file sizes, not contents. They can miss corruption or changes that leave the size the same.
 - Update checks don't report new files added to the original.
 - Updates and repairs use the `main` branch, even if you first downloaded a different one.
 - Each restart after a download-hours pause counts as an attempt. A download spread over several nights may stop at its next connection error; Retry resumes it.
-- Package versions aren't fully pinned, so a rebuild may bring in newer ones.
+- FastAPI and Uvicorn aren't fully pinned, so a rebuild may bring in newer versions.
 - There are no automated tests.
 - The page loads its fonts from Google Fonts.
 

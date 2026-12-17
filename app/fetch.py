@@ -1,7 +1,7 @@
 """
 Download worker — runs as a separate process for each job so the web app can
 pause/cancel it cleanly. Resumable: re-running with the same spec skips files
-that are already complete and continues partial ones.
+that are already complete and continues partial ones (see resumable.py).
 
 Exit codes: 0 = done, 1 = temporary problem (will auto-retry), 2 = permanent
 problem (needs the user: gated, not found, bad token, disk full).
@@ -11,6 +11,13 @@ import errno
 import json
 import os
 import sys
+
+
+# The Xet downloader can buffer several GB in memory by default, more than the
+# container's mem_limit allows. Set these variables yourself to override the caps.
+os.environ.setdefault("HF_XET_RECONSTRUCTION_DOWNLOAD_BUFFER_SIZE", "256000000")
+os.environ.setdefault("HF_XET_RECONSTRUCTION_DOWNLOAD_BUFFER_PERFILE_SIZE", "64000000")
+os.environ.setdefault("HF_XET_RECONSTRUCTION_DOWNLOAD_BUFFER_LIMIT", "768000000")
 
 
 def fail(msg, code):
@@ -28,6 +35,13 @@ def main():
     except ImportError:  # older huggingface_hub
         from huggingface_hub.utils import (GatedRepoError, HfHubHTTPError,
                                            RepositoryNotFoundError, RevisionNotFoundError)
+
+    # fetch.py runs with -I, which leaves its own folder off the import path
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import resumable
+    if not resumable.install():
+        print("Note: this huggingface_hub version can't continue part-files, so they will start again.", flush=True)
+    resumable.clear_unusable_parts(spec["local_dir"])
 
     print(f"Fetching {spec['repo_id']} @ {spec.get('revision')} include={spec.get('include')} "
           f"exclude={spec.get('exclude')} -> {spec['local_dir']}", flush=True)
